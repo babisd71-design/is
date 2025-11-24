@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ιουστινιανός: Παιχνίδι Ανακατεμένων Γραμμάτων</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .game-container {
+            background-color: #fff;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 700px;
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+        }
+        .instructions {
+            color: #666;
+            font-size: 1em;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+        .progress {
+            color: #764ba2;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+        .hint {
+            background-color: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            color: #555;
+            font-size: 1.1em;
+        }
+        .letters-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            min-height: 80px;
+        }
+        .letter {
+            background-color: #667eea;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 1.5em;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.3s;
+            min-width: 45px;
+            text-align: center;
+        }
+        .letter:hover {
+            background-color: #5568d3;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        .letter.used {
+            background-color: #ccc;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        .answer-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 25px;
+            min-height: 80px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 10px;
+            border: 2px dashed #667eea;
+        }
+        .answer-slot {
+            background-color: white;
+            border: 2px solid #667eea;
+            color: #333;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 1.5em;
+            font-weight: bold;
+            min-width: 45px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .answer-slot:hover {
+            background-color: #ffe6e6;
+        }
+        .answer-slot.empty {
+            background-color: #f0f0f0;
+            border-style: dashed;
+            color: transparent;
+        }
+        .answer-slot.empty::after {
+            content: '_';
+            color: #ccc;
+        }
+        .answer-slot.correct {
+            background-color: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+            animation: pulse 0.5s;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-check {
+            background-color: #4CAF50;
+            color: white;
+        }
+        .btn-check:hover {
+            background-color: #45a049;
+        }
+        .btn-clear {
+            background-color: #ff6b6b;
+            color: white;
+        }
+        .btn-clear:hover {
+            background-color: #ff5252;
+        }
+        #message {
+            margin-top: 20px;
+            font-size: 1.3em;
+            font-weight: bold;
+            min-height: 30px;
+        }
+        .success {
+            color: #4CAF50;
+        }
+        .error {
+            color: #ff6b6b;
+        }
+        .completion {
+            background-color: #4CAF50;
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 1.3em;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>Βάλε τα Γράμματα στη Σωστή Σειρά!</h1>
+        <p class="instructions">Πάτα τα γράμματα για να φτιάξεις το όνομα του συνεργάτη του Ιουστινιανού</p>
+        
+        <div class="progress" id="progress"></div>
+        <div class="hint" id="hint"></div>
+        
+        <div class="answer-container" id="answer-container"></div>
+        
+        <div class="letters-container" id="letters-container"></div>
+        
+        <div class="buttons">
+            <button class="btn btn-check" onclick="checkAnswer()">Έλεγχος</button>
+            <button class="btn btn-clear" onclick="clearAnswer()">Καθαρισμός</button>
+        </div>
+        
+        <div id="message"></div>
+        
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #eee; color: #888; font-size: 0.9em;">
+            <p>Δημιουργός: <strong>Χαράλαμπος Διαμαντής</strong></p>
+            <p>Ιστοσελίδα: <a href="https://daskalemata.weebly.com/" target="_blank" style="color: #667eea; text-decoration: none;">daskalemata.weebly.com</a></p>
+        </div>
+    </div>
+
+    <script>
+        const words = [
+            { word: 'ΤΡΙΒΩΝΙΑΝΟΣ', hint: 'Νομομαθής που συνέταξε τον Κώδικα του Ιουστινιανού' },
+            { word: 'ΘΕΟΔΩΡΑ', hint: 'Η σύζυγος του Ιουστινιανού που του έδινε σοφές συμβουλές' },
+            { word: 'ΙΩΑΝΝΗΣ', hint: 'Ο Καππαδόκης που διαχειριζόταν τα οικονομικά της αυτοκρατορίας' },
+            { word: 'ΒΕΛΙΣΑΡΙΟΣ', hint: 'Ο μεγάλος στρατηγός που κατέκτησε πολλές περιοχές' }
+        ];
+
+        let currentWordIndex = 0;
+        let currentAnswer = [];
+        let availableLetters = [];
+        let correctWord = '';
+
+        function shuffle(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function loadWord() {
+            if (currentWordIndex >= words.length) {
+                showCompletion();
+                return;
+            }
+
+            correctWord = words[currentWordIndex].word;
+            currentAnswer = Array(correctWord.length).fill('');
+            availableLetters = shuffle(correctWord.split(''));
+
+            document.getElementById('progress').textContent = `Λέξη ${currentWordIndex + 1} από ${words.length}`;
+            document.getElementById('hint').textContent = words[currentWordIndex].hint;
+            document.getElementById('message').textContent = '';
+
+            renderAnswer();
+            renderLetters();
+        }
+
+        function renderAnswer() {
+            const container = document.getElementById('answer-container');
+            container.innerHTML = '';
+            
+            currentAnswer.forEach((letter, index) => {
+                const slot = document.createElement('div');
+                slot.className = 'answer-slot' + (letter === '' ? ' empty' : '');
+                slot.textContent = letter;
+                slot.onclick = () => removeLetter(index);
+                container.appendChild(slot);
+            });
+        }
+
+        function renderLetters() {
+            const container = document.getElementById('letters-container');
+            container.innerHTML = '';
+            
+            availableLetters.forEach((letter, index) => {
+                const letterDiv = document.createElement('div');
+                letterDiv.className = 'letter' + (letter === null ? ' used' : '');
+                letterDiv.textContent = letter || '';
+                if (letter !== null) {
+                    letterDiv.onclick = () => addLetter(index);
+                }
+                container.appendChild(letterDiv);
+            });
+        }
+
+        function addLetter(letterIndex) {
+            if (availableLetters[letterIndex] === null) return;
+
+            const emptyIndex = currentAnswer.indexOf('');
+            if (emptyIndex !== -1) {
+                currentAnswer[emptyIndex] = availableLetters[letterIndex];
+                availableLetters[letterIndex] = null;
+                renderAnswer();
+                renderLetters();
+            }
+        }
+
+        function removeLetter(answerIndex) {
+            if (currentAnswer[answerIndex] === '') return;
+
+            const letter = currentAnswer[answerIndex];
+            currentAnswer[answerIndex] = '';
+            
+            const nullIndex = availableLetters.indexOf(null);
+            if (nullIndex !== -1) {
+                availableLetters[nullIndex] = letter;
+            }
+            
+            renderAnswer();
+            renderLetters();
+        }
+
+        function clearAnswer() {
+            availableLetters = shuffle(correctWord.split(''));
+            currentAnswer = Array(correctWord.length).fill('');
+            document.getElementById('message').textContent = '';
+            renderAnswer();
+            renderLetters();
+        }
+
+        function checkAnswer() {
+            const userAnswer = currentAnswer.join('');
+            const message = document.getElementById('message');
+
+            if (userAnswer === '') {
+                message.textContent = 'Πρέπει να τοποθετήσεις όλα τα γράμματα!';
+                message.className = 'error';
+                return;
+            }
+
+            if (userAnswer === correctWord) {
+                message.textContent = '🎉 Μπράβο! Σωστά!';
+                message.className = 'success';
+                
+                const slots = document.querySelectorAll('.answer-slot');
+                slots.forEach(slot => slot.classList.add('correct'));
+                
+                setTimeout(() => {
+                    currentWordIndex++;
+                    loadWord();
+                }, 2000);
+            } else {
+                message.textContent = '❌ Λάθος! Προσπάθησε ξανά!';
+                message.className = 'error';
+            }
+        }
+
+        function showCompletion() {
+            document.querySelector('.game-container').innerHTML = `
+                <div class="completion">
+                    <h1>🎉 Συγχαρητήρια! 🎉</h1>
+                    <p>Τα καταφέρατε υπέροχα!</p>
+                    <p>Βρήκατε όλα τα ονόματα των συνεργατών του Ιουστινιανού!</p>
+                    <button class="btn btn-check" onclick="location.reload()" style="margin-top: 20px;">
+                        Παίξε Ξανά
+                    </button>
+                </div>
+            `;
+        }
+
+        loadWord();
+    </script>
+
+</body>
+</html>
